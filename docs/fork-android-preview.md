@@ -17,18 +17,14 @@ required. Push, Maps, billing and store links are not validated for this fork.
 
 Enable GitHub Actions on this fork. The Fork Android preview workflow runs on
 pushes to the Vietnamese feature branch; it runs the Vietnamese test suite
-and mobile typecheck, then builds only if all four repository secrets exist.
+and mobile typecheck, then generates and assembles a standalone Android release.
 
-Generate and back up a dedicated PKCS12 keystore locally; never commit it.
-Set these repository Actions secrets:
+For this initial test only, the runner generates a temporary PKCS12 key, signs
+the APK, verifies its signature and uploads the APK and SHA-256 checksum. No
+repository secrets are required. The key is deleted after signing. Each run
+has a different signature: uninstall the temporary preview before installing
+another run or a permanently signed build. The official app is unaffected.
 
-- LANGX_KEYSTORE_BASE64: base64-encoded keystore bytes
-- LANGX_KEYSTORE_PASSWORD: keystore password
-- LANGX_KEY_ALIAS: alias
-- LANGX_KEY_PASSWORD: private key password (same as store password for PKCS12)
-
-The workflow assembles a standalone Android release and signs it with the
-configured key, verifies the signature and uploads the APK and SHA-256 checksum.
-It does not publish to Expo or Play. The upstream production build configuration
-is unchanged when the fork flag is absent. This pipeline is not validated
-until a real runner succeeds.
+The workflow does not publish to Expo or Play. The upstream production build
+configuration is unchanged when the fork flag is absent. This pipeline is not
+validated until a real runner succeeds.
