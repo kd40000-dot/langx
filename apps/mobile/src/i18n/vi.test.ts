@@ -17,7 +17,10 @@ describe('Vietnamese interface preview', () => {
     expect(t('settings.languageAuto', { name: 'English' })).toBe('Thiết bị (English)')
     expect(t('home.echoTitle', { count: 1 })).toBe('1 thẻ sẵn sàng để ôn tập')
     expect(t('home.echoTitle', { count: 3 })).toBe('3 thẻ sẵn sàng để ôn tập')
-    expect(t('media.playVideo')).toBe(createTranslate('en')('media.playVideo'))
+    expect(t('media.playVideo')).toBe('Phát video')
+    expect(t('profile.sendMessage')).toBe('Gửi tin nhắn')
+    expect(t('photo.counter', { index: 1, total: 3 })).toBe('1 / 3')
+    expect(t('viewOnce.modeHeading')).toBe(createTranslate('en')('viewOnce.modeHeading'))
   })
 
   it('uses Vietnamese for imperative copy but English for server requests', () => {
