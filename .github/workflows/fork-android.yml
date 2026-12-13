@@ -1,0 +1,91 @@
+name: Fork Android preview
+
+on:
+  push:
+    branches: [feature/vietnamese-interface]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.repository == 'kd40000-dot/langx'
+    runs-on: ubuntu-latest
+    env:
+      LANGX_FORK_ANDROID: '1'
+      LANGX_FORK_VERSION_CODE: ${{ github.run_number }}
+      EXPO_PUBLIC_API_URL: https://api.langx.io
+      EXPO_PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAAAAFP0Bb_nvpHUAt62'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile
+      - name: Check Vietnamese translations
+        working-directory: apps/mobile
+        run: pnpm exec vitest run src/i18n/vi.test.ts
+      - name: Mobile typecheck
+        run: pnpm --filter @langx/mobile typecheck
+      - name: Check signing configuration
+        id: signing
+        env:
+          KS: ${{ secrets.LANGX_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.LANGX_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.LANGX_KEY_ALIAS }}
+          AP: ${{ secrets.LANGX_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KS" || -z "$KP" || -z "$KA" || -z "$AP" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Permanent signing secrets are not configured. APK build skipped."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generate Android project
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --clean --no-install
+      - name: Assemble standalone release
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:assembleRelease --no-daemon
+      - name: Sign and verify APK
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          KS: ${{ secrets.LANGX_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.LANGX_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.LANGX_KEY_ALIAS }}
+          AP: ${{ secrets.LANGX_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keyfile="$RUNNER_TEMP/langx-signing.p12"
+          trap 'rm -f "$keyfile"' EXIT
+          printf '%s' "$KS" | base64 --decode > "$keyfile"
+          tools="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$tools"
+          input="$(find apps/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -f "$input"
+          mkdir -p dist
+          "$tools" sign --ks "$keyfile" --ks-key-alias "$KA" --ks-pass env:KP --key-pass env:AP --out dist/LangX-Dev.apk "$input"
+          "$tools" verify --verbose --print-certs dist/LangX-Dev.apk
+          sha256sum dist/LangX-Dev.apk > dist/SHA256SUMS
+      - name: Upload signed preview
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: LangX-Dev-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error

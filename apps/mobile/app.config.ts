@@ -47,6 +47,15 @@ import { version } from '../../package.json' with { type: 'json' }
 // Existing EAS project, carried over from the abandoned rewrite.
 const EAS_PROJECT_ID = 'c331c0a6-b2fc-4664-a9a3-c04d1fb2c115'
 
+// Our standalone Android development build must not share the official app's
+// package, Firebase credentials, Wear companion, or OTA update channel.
+const FORK_ANDROID = process.env.LANGX_FORK_ANDROID === '1'
+const FORK_ANDROID_PACKAGE = 'io.github.kd40000_dot.langx.dev'
+const forkVersionCode = Number(process.env.LANGX_FORK_VERSION_CODE ?? '1')
+if (FORK_ANDROID && (!Number.isSafeInteger(forkVersionCode) || forkVersionCode < 1)) {
+  throw new Error('LANGX_FORK_VERSION_CODE must be a positive integer')
+}
+
 /**
  * `NSPhotoLibraryUsageDescription`, written by both expo-image-picker and
  * expo-media-library. Each plugin writes its own default when given nothing,
@@ -96,7 +105,7 @@ function layeredIcon(name: string, file: string, ground: string) {
 }
 
 const config: ExpoConfig = {
-  name: 'LangX',
+  name: FORK_ANDROID ? 'LangX Dev' : 'LangX',
   slug: 'langx',
   // The project lives in the `langx` org. Without this, a personal token —
   // EXPO_TOKEN in .env, what the CLI uses non-interactively — is refused as
@@ -165,7 +174,8 @@ const config: ExpoConfig = {
   },
 
   android: {
-    package: ANDROID_PACKAGE,
+    package: FORK_ANDROID ? FORK_ANDROID_PACKAGE : ANDROID_PACKAGE,
+    ...(FORK_ANDROID ? { versionCode: forkVersionCode } : {}),
     /*
      * The primary icon as real adaptive layers. Without them Expo used the
      * whole square as the foreground, and launchers cropped into it. The arcs
@@ -194,10 +204,10 @@ const config: ExpoConfig = {
      * and simply never receives a remote notification on Android — which is
      * the state it is in until someone points this at a real file.
      */
-    ...(process.env.GOOGLE_SERVICES_JSON
+    ...(!FORK_ANDROID && process.env.GOOGLE_SERVICES_JSON
       ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
       : {}),
-    ...(GOOGLE_MAPS_ANDROID_API_KEY
+    ...(!FORK_ANDROID && GOOGLE_MAPS_ANDROID_API_KEY
       ? { config: { googleMaps: { apiKey: GOOGLE_MAPS_ANDROID_API_KEY } } }
       : {}),
     /**
@@ -254,7 +264,7 @@ const config: ExpoConfig = {
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
       'android.permission.READ_MEDIA_IMAGES',
     ],
-    intentFilters: [
+    intentFilters: FORK_ANDROID ? [] : [
       {
         action: 'VIEW',
         autoVerify: true,
@@ -289,10 +299,9 @@ const config: ExpoConfig = {
    * background, applied on the next launch. Blocking would trade a crash for a
    * spinner on a bad connection.
    */
-  updates: {
-    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
-    fallbackToCacheTimeout: 0,
-  },
+  updates: FORK_ANDROID
+    ? { enabled: false }
+    : { url: `https://u.expo.dev/${EAS_PROJECT_ID}`, fallbackToCacheTimeout: 0 },
 
   /**
    * An update is only offered to a build with the same runtime version, which
@@ -340,7 +349,7 @@ const config: ExpoConfig = {
      * `android/` is generated and not committed, so the module lives in
      * `apps/mobile/wear/` and this copies it in. See `plugins/withWearApp.js`.
      */
-    './plugins/withWearApp',
+    ...(!FORK_ANDROID ? ['./plugins/withWearApp'] : []),
     /*
      * The App Intents and the Siri phrases, which have to be compiled into
      * the **app** target rather than an extension — a rule with no build
@@ -759,10 +768,10 @@ const config: ExpoConfig = {
   },
 
   extra: {
-    eas: { projectId: EAS_PROJECT_ID },
+    ...(!FORK_ANDROID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
     // Read by `LocationMapPreview`: `android.config` is stripped from the
     // config the app can see, so the key's presence is passed on as a flag.
-    googleMapsAndroid: Boolean(GOOGLE_MAPS_ANDROID_API_KEY),
+    googleMapsAndroid: !FORK_ANDROID && Boolean(GOOGLE_MAPS_ANDROID_API_KEY),
   },
 }
 

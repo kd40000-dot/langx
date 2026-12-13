@@ -65,7 +65,7 @@ export function AppGate({ children }: { children: ReactNode }) {
   // a downloaded update is running, so this only ever acts on a genuinely new
   // one, and never in development where updates are disabled.
   useEffect(() => {
-    if (__DEV__ || Platform.OS === 'web') return
+    if (__DEV__ || Platform.OS === 'web' || !Updates.isEnabled) return
     void (async () => {
       try {
         const check = await Updates.checkForUpdateAsync()
