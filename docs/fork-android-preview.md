@@ -22,6 +22,12 @@ The preview targets ARM64 phones only, uses a persisted Gradle cache and two
 Gradle workers, and disables code minification and resource shrinking. The
 assembly step is limited to 45 minutes; the entire job to 60 minutes. The
 production config retains its normal optimization settings.
+The preview configures a 6 GiB Gradle heap, 2 GiB Gradle Metaspace limit,
+2 GiB Kotlin heap, and 1 GiB Kotlin Metaspace limit. Both JVMs exit on memory
+exhaustion. The workflow fails early on undersized runners and does not retry
+memory failures as dependency errors. Release lint analysis is deferred for
+this temporary APK only; it must be run independently before a production
+release. Type checking and Vietnamese regression tests remain mandatory.
 
 For this initial test only, the runner generates a temporary PKCS12 key, signs
 the APK, verifies its signature and uploads the APK and SHA-256 checksum. No

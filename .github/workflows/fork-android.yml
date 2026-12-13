@@ -61,12 +61,50 @@ jobs:
           java -version
           free -h
           df -h
+      - name: Configure JVM memory for native Android build
+        run: |
+          set -euo pipefail
+          # Fail early on undersized runners, rather than hanging in the JVM.
+          awk '/MemTotal:/ { if ($2 < 12000000) exit 1 }' /proc/meminfo
+          props="$HOME/.gradle/gradle.properties"
+          # User-home Gradle properties override the generated project's defaults.
+          sed -i '/^org\.gradle\.jvmargs=/d; /^kotlin\.daemon\.jvmargs=/d' "$props"
+          cat >> "$props" <<'EOF'
+          org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
+          kotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:+ExitOnOutOfMemoryError
+          EOF
+          grep -E '^(org\.gradle\.jvmargs|kotlin\.daemon\.jvmargs)=' "$props"
+      # Native release lint remains a separate validation concern. Do not
+      # execute its memory-intensive analysis in the temporary APK build.
+      - name: Configure preview-only release lint
+        working-directory: apps/mobile/android
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/langx-preview-lint.gradle" <<'EOF'
+          gradle.beforeProject { p ->
+              p.pluginManager.withPlugin('com.android.application') {
+                  p.androidComponents.finalizeDsl { dsl ->
+                      dsl.lint.checkReleaseBuilds = false
+                  }
+              }
+              p.pluginManager.withPlugin('com.android.library') {
+                  p.androidComponents.finalizeDsl { dsl ->
+                      dsl.lint.checkReleaseBuilds = false
+                  }
+              }
+          }
+          EOF
       - name: Assemble standalone release (ARM64)
         timeout-minutes: 45
         working-directory: apps/mobile/android
         run: |
           set -euo pipefail
           if ! ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --max-workers=2 --console=plain --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-first.log"; then
+            if grep -Eq 'OutOfMemoryError|Metaspace|Gradle build daemon disappeared' "$RUNNER_TEMP/gradle-first.log"; then
+              echo "::error::JVM memory failure; not retrying dependency resolution."
+              exit 1
+            fi
             if ! grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD)|Read timed out|Connection reset|503 Service Unavailable|502 Bad Gateway' "$RUNNER_TEMP/gradle-first.log"; then
               exit 1
             fi
