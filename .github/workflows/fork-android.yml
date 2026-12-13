@@ -54,9 +54,23 @@ jobs:
           mkdir -p "$HOME/.gradle"
           printf '\norg.gradle.java.installations.auto-download=false\norg.gradle.java.installations.paths=%s\n' "$JAVA_HOME" >> "$HOME/.gradle/gradle.properties"
           java -version
+      - name: Check Gradle plugin repository
+        run: |
+          set -euo pipefail
+          url='https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom'
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 15 --max-time 60 "$url" -o "$RUNNER_TEMP/foojay-marker.pom"
+          grep -q '<project' "$RUNNER_TEMP/foojay-marker.pom"
       - name: Assemble standalone release
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          if ! ./gradlew :app:assembleRelease --no-daemon --stacktrace --info 2>&1 | tee "$RUNNER_TEMP/gradle-first.log"; then
+            if ! grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD)|Read timed out|Connection reset|503 Service Unavailable|502 Bad Gateway' "$RUNNER_TEMP/gradle-first.log"; then
+              exit 1
+            fi
+            echo "::warning::Dependency resolution failed; retrying with refreshed dependencies."
+            ./gradlew :app:assembleRelease --no-daemon --refresh-dependencies --stacktrace --info
+          fi --stacktrace
       - name: Sign and verify APK with a temporary key
         run: |
           set -euo pipefail
