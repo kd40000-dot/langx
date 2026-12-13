@@ -1,0 +1,15 @@
+// Run in CI before prebuild. Check the resolver as well as the no-op API.
+const assert = require('node:assert/strict')
+const path = require('node:path')
+assert.equal(process.env.LANGX_FORK_ANDROID, '1')
+const config = require('../metro.config.js')
+const target = config.resolver.resolveRequest({}, 'expo-observe', 'android')
+assert.equal(target.type, 'sourceFile')
+assert.equal(target.filePath, path.resolve(__dirname, '../src/lib/observeDisabled.js'))
+const { Observe, ObserveRoot, useObserve } = require(target.filePath)
+const Screen = () => null
+assert.equal(ObserveRoot.wrap(Screen), Screen)
+assert.equal(Observe.configure({ integrations: { 'expo-router': {} } }), undefined)
+assert.equal(useObserve().markInteractive(), undefined)
+assert.equal(useObserve().markInteractive, useObserve().markInteractive)
+console.log('Standalone Metro bundle resolves Expo Observe to the disabled implementation')

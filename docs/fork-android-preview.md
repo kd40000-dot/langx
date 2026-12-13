@@ -8,7 +8,9 @@ The standalone preview is built with `LANGX_FORK_ANDROID=1` and targets
 `https://api.langx.io` (the upstream production endpoint). The app is called
 LangX Dev, with Android application ID `io.github.kd40000_dot.langx.dev`.
 Official OTA updates, verified app links, Wear OS packaging and official
-Firebase/Maps configuration are omitted. The original authentication URL
+Firebase/Maps configuration are omitted. Expo Observe is also disabled in the
+standalone Metro bundle: without an EAS project ID the SDK throws during
+module initialization, preventing the interface from registering. The original authentication URL
 schemes are retained because the production server trusts them; if the official
 app is installed, an OAuth callback may open the wrong app. Device tests are
 required. Push, Maps, billing and store links are not validated for this fork.

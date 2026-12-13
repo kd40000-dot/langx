@@ -23,4 +23,23 @@ config.watchFolders = [workspaceRoot]
 // bundling speed for a build that finishes.
 config.maxWorkers = 2
 
+// The real expo-observe package initializes native metrics on import, before
+// configure() can disable dispatching. Our independent Android build has no
+// EAS project ID. Substitute all its JS imports, including the root wrapper
+// and per-screen hook, rather than inventing or reusing an upstream ID.
+if (process.env.LANGX_FORK_ANDROID === '1') {
+  const previousResolver = config.resolver.resolveRequest
+  config.resolver.resolveRequest = (context, moduleName, platform) => {
+    if (moduleName === 'expo-observe') {
+      return {
+        type: 'sourceFile',
+        filePath: path.join(projectRoot, 'src/lib/observeDisabled.js'),
+      }
+    }
+    return previousResolver
+      ? previousResolver(context, moduleName, platform)
+      : context.resolveRequest(context, moduleName, platform)
+  }
+}
+
 module.exports = config
