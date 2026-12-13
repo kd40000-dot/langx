@@ -18,6 +18,10 @@ required. Push, Maps, billing and store links are not validated for this fork.
 Enable GitHub Actions on this fork. The Fork Android preview workflow runs on
 pushes to the Vietnamese feature branch; it runs the Vietnamese test suite
 and mobile typecheck, then generates and assembles a standalone Android release.
+The preview targets ARM64 phones only, uses a persisted Gradle cache and two
+Gradle workers, and disables code minification and resource shrinking. The
+assembly step is limited to 45 minutes; the entire job to 60 minutes. The
+production config retains its normal optimization settings.
 
 For this initial test only, the runner generates a temporary PKCS12 key, signs
 the APK, verifies its signature and uploads the APK and SHA-256 checksum. No

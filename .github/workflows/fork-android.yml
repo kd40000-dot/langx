@@ -16,6 +16,7 @@ jobs:
   preview:
     if: github.repository == 'kd40000-dot/langx'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       LANGX_FORK_ANDROID: '1'
       LANGX_FORK_VERSION_CODE: ${{ github.run_number }}
@@ -33,6 +34,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - run: pnpm install --frozen-lockfile
       - name: Check Vietnamese translations
         working-directory: apps/mobile
@@ -53,17 +57,21 @@ jobs:
           sed -i '/id("org.gradle.toolchains.foojay-resolver-convention")/d' "$settings"
           mkdir -p "$HOME/.gradle"
           printf '\norg.gradle.java.installations.auto-download=false\norg.gradle.java.installations.paths=%s\n' "$JAVA_HOME" >> "$HOME/.gradle/gradle.properties"
+          printf '\norg.gradle.caching=true\n' >> "$HOME/.gradle/gradle.properties"
           java -version
-      - name: Assemble standalone release
+          free -h
+          df -h
+      - name: Assemble standalone release (ARM64)
+        timeout-minutes: 45
         working-directory: apps/mobile/android
         run: |
           set -euo pipefail
-          if ! ./gradlew :app:assembleRelease --no-daemon --stacktrace --info 2>&1 | tee "$RUNNER_TEMP/gradle-first.log"; then
+          if ! ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --max-workers=2 --console=plain --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-first.log"; then
             if ! grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD)|Read timed out|Connection reset|503 Service Unavailable|502 Bad Gateway' "$RUNNER_TEMP/gradle-first.log"; then
               exit 1
             fi
             echo "::warning::Dependency resolution failed; retrying with refreshed dependencies."
-            ./gradlew :app:assembleRelease --no-daemon --refresh-dependencies --stacktrace --info
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --max-workers=2 --console=plain --no-daemon --refresh-dependencies --stacktrace
           fi
       - name: Sign and verify APK with a temporary key
         run: |

@@ -741,8 +741,8 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         android: {
-          enableProguardInReleaseBuilds: true,
-          enableShrinkResourcesInReleaseBuilds: true,
+          enableProguardInReleaseBuilds: !FORK_ANDROID,
+          enableShrinkResourcesInReleaseBuilds: !FORK_ANDROID,
           /*
            * WebRTC's Java side is reached from C++ through JNI, by name, which
            * R8 cannot see — so it would rename or drop classes the native
