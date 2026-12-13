@@ -46,6 +46,9 @@ jobs:
       - name: Verify standalone observability isolation
         working-directory: apps/mobile
         run: node scripts/check-fork-observe.cjs
+      - name: Exclude native Expo Observe from standalone Android
+        working-directory: apps/mobile
+        run: node scripts/exclude-fork-observe.cjs
       - name: Generate Android project
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --clean --no-install
@@ -128,6 +131,7 @@ jobs:
           test -x "$tools"
           input="$(find apps/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -f "$input"
+          python3 apps/mobile/scripts/check-fork-apk.py "$input"
           mkdir -p dist
           "$tools" sign --ks "$keyfile" --ks-key-alias langx-test --ks-pass env:KP --key-pass env:KP --out dist/LangX-Dev.apk "$input"
           "$tools" verify --verbose --print-certs dist/LangX-Dev.apk
