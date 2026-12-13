@@ -40,7 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check Vietnamese translations
         working-directory: apps/mobile
-        run: pnpm exec vitest run src/i18n/vi.test.ts
+        run: pnpm exec vitest run src/i18n/vi.test.ts src/i18n/displayNames.test.ts
       - name: Mobile typecheck
         run: pnpm --filter @langx/mobile typecheck
       - name: Verify standalone observability isolation

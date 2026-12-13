@@ -1,7 +1,8 @@
-import { getCountry, getLanguage, type Locale } from '@langx/shared'
+import { getCountry, getLanguage } from '@langx/shared'
 import { useMemo } from 'react'
 import { DISPLAY_NAMES } from './displayNameData'
-import { useLocale } from './I18nProvider'
+import { useInterfaceLocale } from './I18nProvider'
+import type { InterfaceLocale } from './interfaceLocales'
 
 /**
  * Language and country names in the reader's language.
@@ -27,7 +28,7 @@ export interface DisplayNames {
   country: (code: string) => string
 }
 
-export function displayNamesFor(locale: Locale): DisplayNames {
+export function displayNamesFor(locale: InterfaceLocale): DisplayNames {
   const table = locale === 'en' ? undefined : DISPLAY_NAMES[locale]
   return {
     language: (code) => table?.languages[code] ?? getLanguage(code)?.name ?? code,
@@ -39,6 +40,6 @@ export function displayNamesFor(locale: Locale): DisplayNames {
 }
 
 export function useDisplayNames(): DisplayNames {
-  const { locale } = useLocale()
+  const locale = useInterfaceLocale()
   return useMemo(() => displayNamesFor(locale), [locale])
 }

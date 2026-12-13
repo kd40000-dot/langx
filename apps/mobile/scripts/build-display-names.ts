@@ -44,7 +44,7 @@ function namesFor(
 }
 
 const tables = Object.fromEntries(
-  SUPPORTED_LOCALES.filter((locale) => locale !== 'en').map((locale) => [
+  ([...SUPPORTED_LOCALES, 'vi'] as const).filter((locale) => locale !== 'en').map((locale) => [
     locale,
     {
       languages: namesFor(locale, 'language', LANGUAGES),
@@ -68,7 +68,7 @@ export interface NameTable {
   countries: Readonly<Record<string, string>>
 }
 
-export const DISPLAY_NAMES: Record<Exclude<Locale, 'en'>, NameTable> = ${JSON.stringify(tables)}
+export const DISPLAY_NAMES: Record<Exclude<Locale | 'vi', 'en'>, NameTable> = ${JSON.stringify(tables)}
 `
 
 // tsx runs this as CommonJS, where top-level await is not allowed.

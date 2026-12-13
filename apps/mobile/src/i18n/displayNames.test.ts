@@ -5,7 +5,7 @@ import { displayNamesFor } from './displayNames'
 
 // The provider pulls in react-native, which vitest cannot load; the hook is
 // not under test here, only the lookup it memoises.
-vi.mock('./I18nProvider', () => ({ useLocale: () => ({ locale: 'en' }) }))
+vi.mock('./I18nProvider', () => ({ useInterfaceLocale: () => 'en' }))
 
 describe('displayNamesFor', () => {
   // What Hermes looks like: no `Intl.DisplayNames`. Before the table, this is
@@ -24,6 +24,8 @@ describe('displayNamesFor', () => {
     expect(displayNamesFor('ar').country('EG')).toBe('مصر')
     expect(displayNamesFor('de').country('JP')).toBe('Japan')
     expect(displayNamesFor('es').language('ja')).toBe('japonés')
+    expect(displayNamesFor('vi').language('en')).toBe("Tiếng Anh")
+    expect(displayNamesFor('vi').country('VN')).toBe("Việt Nam")
   })
 
   it('keeps the English names from @langx/shared for English', () => {

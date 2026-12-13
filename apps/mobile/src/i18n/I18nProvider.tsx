@@ -38,6 +38,7 @@ function deviceLocale(): Locale {
 
 interface I18nContextValue {
   locale: Locale
+  interfaceLocale: InterfaceLocale
   isRtl: boolean
   t: TranslateFn
   preference: LocalePreference
@@ -51,6 +52,7 @@ interface I18nContextValue {
  */
 const I18nContext = createContext<I18nContextValue>({
   locale: DEFAULT_LOCALE,
+  interfaceLocale: DEFAULT_LOCALE,
   isRtl: false,
   t: createTranslate(DEFAULT_LOCALE),
   preference: 'auto',
@@ -153,7 +155,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [interfaceLocale])
 
   const value = useMemo<I18nContextValue>(
-    () => ({ locale, isRtl, t: createTranslate(interfaceLocale), preference, setPreference }),
+    () => ({ locale, interfaceLocale, isRtl, t: createTranslate(interfaceLocale), preference, setPreference }),
     [locale, interfaceLocale, isRtl, preference, setPreference],
   )
 
@@ -186,6 +188,11 @@ export function useT(): TranslateFn {
 export function useLocale(): { locale: Locale; isRtl: boolean } {
   const { locale, isRtl } = useContext(I18nContext)
   return { locale, isRtl }
+}
+
+/** Client display locale, separate from the server locale contract. */
+export function useInterfaceLocale(): InterfaceLocale {
+  return useContext(I18nContext).interfaceLocale
 }
 
 /** For the Settings row that switches it; everything else wants `useT`. */
