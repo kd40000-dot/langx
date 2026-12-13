@@ -1,6 +1,5 @@
 import {
   DEFAULT_LOCALE,
-  SUPPORTED_LOCALES,
   isRtlLocale,
   resolveLocale,
   type Locale,
@@ -11,9 +10,10 @@ import type { ReactNode } from 'react'
 import { I18nManager, Platform, View } from 'react-native'
 import { FLAG_KEYS, readFlag, writeFlag } from '../lib/localFlags'
 import { createTranslate, setActiveLocale, type TranslateFn } from './runtime'
+import { INTERFACE_LOCALES, serverLocaleFor, type InterfaceLocale } from './interfaceLocales'
 
 /** `auto` follows the device; anything else is an explicit override. */
-export const LOCALE_PREFERENCES = ['auto', ...SUPPORTED_LOCALES] as const
+export const LOCALE_PREFERENCES = ['auto', ...INTERFACE_LOCALES] as const
 export type LocalePreference = (typeof LOCALE_PREFERENCES)[number]
 
 function isPreference(value: string | null): value is LocalePreference {
@@ -114,13 +114,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     void writeFlag(FLAG_KEYS.localePreference, next)
   }, [])
 
-  const locale: Locale = preference === 'auto' ? device : preference
+  const interfaceLocale: InterfaceLocale = preference === 'auto' ? device : preference
+  // Keep the existing server/API locale contract until Vietnamese is supported upstream.
+  const locale = serverLocaleFor(interfaceLocale)
   const isRtl = isRtlLocale(locale)
 
   // During render rather than in an effect: `lib/alert.ts` can be called from
   // the same tick a locale change lands in, and an effect would leave it one
   // render behind — a dialog in the language the user just left.
-  setActiveLocale(locale)
+  setActiveLocale(interfaceLocale)
 
   /*
    * What react-native-web is told, on web only — see the return below. State
@@ -147,12 +149,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (Platform.OS !== 'web') return
     const root = globalThis.document?.documentElement
-    if (root) root.lang = locale
-  }, [locale])
+    if (root) root.lang = interfaceLocale
+  }, [interfaceLocale])
 
   const value = useMemo<I18nContextValue>(
-    () => ({ locale, isRtl, t: createTranslate(locale), preference, setPreference }),
-    [locale, isRtl, preference, setPreference],
+    () => ({ locale, isRtl, t: createTranslate(interfaceLocale), preference, setPreference }),
+    [locale, interfaceLocale, isRtl, preference, setPreference],
   )
 
   const tree = <I18nContext.Provider value={value}>{children}</I18nContext.Provider>

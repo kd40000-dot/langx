@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather'
-import { LOCALE_NAMES, SUPPORTED_LOCALES } from '@langx/shared'
+import { INTERFACE_LOCALES, INTERFACE_LOCALE_NAMES } from '../../i18n/interfaceLocales'
 import { Pressable, Text, View } from 'react-native'
 import { SettingsGroupV3, SettingsScreenV3 } from '../../components/settings/v3/SettingsKitV3'
 import { useScreenInteractive } from '../../hooks/useScreenInteractive'
@@ -8,11 +8,11 @@ import { makeStyles, useTheme } from '../../lib/theme'
 import { partnerHueFor } from '../../lib/theme/partnerHue'
 
 /** `auto` leads, as in `app-language.tsx`: what almost everyone wants. */
-const LOCALE_OPTIONS = ['auto', ...SUPPORTED_LOCALES] as const
+const LOCALE_OPTIONS = ['auto', ...INTERFACE_LOCALES] as const
 
 /**
  * The app language in the redesign's look (`V-AppLanguage`),: one grey block of radio rows. Still a device preference,
- * set through the same `setPreference`, with the same nine options and
+ * set through the same `setPreference`, with the existing options and a Vietnamese preview, using the same
  * names as `app-language.tsx`.
  */
 export function AppLanguageScreenV3() {
@@ -29,8 +29,8 @@ export function AppLanguageScreenV3() {
           const selected = preference === option
           const name =
             option === 'auto'
-              ? t('settings.languageAuto', { name: LOCALE_NAMES[deviceLocale] })
-              : LOCALE_NAMES[option]
+              ? t('settings.languageAuto', { name: INTERFACE_LOCALE_NAMES[deviceLocale] })
+              : INTERFACE_LOCALE_NAMES[option]
           return (
             <Pressable
               key={option}

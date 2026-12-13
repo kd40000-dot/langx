@@ -1,6 +1,5 @@
 import {
   HANDLE_CHANGE_COOLDOWN_DAYS,
-  LOCALE_NAMES,
   translateTargetFor,
   translateTargetOptions,
 } from '@langx/shared'
@@ -10,6 +9,7 @@ import { Platform, Text, View } from 'react-native'
 import { useBlocks } from '../../../api/queries'
 import type { SettingsModel } from '../../../hooks/useSettingsModel'
 import { useDisplayNames, useLocale } from '../../../i18n'
+import { INTERFACE_LOCALE_NAMES } from '../../../i18n/interfaceLocales'
 import { relativeTime } from '../../../lib/format'
 import { openPaywall } from '../../../lib/paywall'
 import { isV3RowId, type V3RowId } from '../../../lib/settingsLayoutV3'
@@ -253,8 +253,8 @@ export function SettingsRowV3({ id, model }: { id: string; model: SettingsModel 
           title={t('settings.appLanguage')}
           value={
             model.locale === 'auto'
-              ? t('settings.languageAuto', { name: LOCALE_NAMES[model.deviceLocale] })
-              : LOCALE_NAMES[model.locale]
+              ? t('settings.languageAuto', { name: INTERFACE_LOCALE_NAMES[model.deviceLocale] })
+              : INTERFACE_LOCALE_NAMES[model.locale]
           }
           onPress={() => router.push('/(app)/app-language')}
         />

@@ -7,6 +7,8 @@ import {
 } from '@langx/shared'
 import { catalogs } from './catalogs'
 import { en } from './messages/en'
+import { vi } from './messages/vi'
+import { serverLocaleFor, type InterfaceLocale } from './interfaceLocales'
 
 /**
  * Translation with no React and no `react-native` anywhere in its import
@@ -33,10 +35,10 @@ export type TranslateFn = (key: MessageKey, params?: MessageParams) => string
  * Written by the provider on every locale change, so it is never more than a
  * render behind what is on screen.
  */
-let activeLocale: Locale = DEFAULT_LOCALE
+let activeLocale: InterfaceLocale = DEFAULT_LOCALE
 
 /** Called by `I18nProvider` only. */
-export function setActiveLocale(locale: Locale): void {
+export function setActiveLocale(locale: InterfaceLocale): void {
   activeLocale = locale
 }
 
@@ -44,7 +46,10 @@ export function setActiveLocale(locale: Locale): void {
  * A `t` outside React — for tests, and for the few pure modules that format
  * their own text and are handed one by their caller.
  */
-export function createTranslate(locale: Locale): TranslateFn {
+export function createTranslate(locale: InterfaceLocale): TranslateFn {
+  // Preview catalog: Vietnamese uses only the 'other' plural form. Missing
+  // keys keep the original English wording and English plural rules.
+  if (locale === 'vi') return (key, params) => translate(vi, en, 'en', key, params)
   const catalog = catalogs[locale]
   return (key, params) => translate(catalog, en, locale, key, params)
 }
@@ -56,5 +61,5 @@ export function currentTranslate(): TranslateFn {
 
 /** The tag to send as `Accept-Language`, and to register a device with. */
 export function currentLocale(): Locale {
-  return activeLocale
+  return serverLocaleFor(activeLocale)
 }
